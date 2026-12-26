@@ -19,10 +19,10 @@
     wishClosing: 'كل عام وأنتِ أجمل من اسمكِ، وأقرب إلى قلبي من كل الأمنيات.',
     birthdayDate: '30 ديسمبر',
     birthdayShortDate: '30 / 12',
-    calibrationMs: 800,
-    blowHoldMs: 750, // responsive ~0.75s sustained blow
-    lowFreqMinHz: 50,
-    lowFreqMaxHz: 1200,
+    calibrationMs: 450,
+    blowHoldMs: 450, // ultra-sensitive ~0.45s blow
+    lowFreqMinHz: 40,
+    lowFreqMaxHz: 1800,
     targetMusicVolume: 0.82,
     musicFadeInMs: 3200,
     darkThemeColor: '#1A0E12',
@@ -484,13 +484,13 @@
       progressArc.style.strokeDashoffset = (ARC_CIRCUMFERENCE * (1 - calProgress * 0.18)).toFixed(2);
 
       if (elapsed >= CONFIG.calibrationMs) {
-        // Compute robust noise floor clamped safely so noisy rooms never lock out detection
+        // Compute noise floor clamped very low so even gentle puffs trigger reliably
         const rmsValues = calibrationSamples.map((s) => s.rms).sort((a, b) => a - b);
         const lowValues = calibrationSamples.map((s) => s.lowEnergy).sort((a, b) => a - b);
-        const midIdx = Math.floor(rmsValues.length * 0.5);
+        const lowIdx = Math.floor(rmsValues.length * 0.35);
 
-        noiseFloorRms = Math.min(0.038, Math.max(0.006, rmsValues[midIdx] || 0.01));
-        noiseFloorLow = Math.min(0.11, Math.max(0.018, lowValues[midIdx] || 0.025));
+        noiseFloorRms = Math.min(0.012, Math.max(0.003, rmsValues[lowIdx] || 0.005));
+        noiseFloorLow = Math.min(0.032, Math.max(0.008, lowValues[lowIdx] || 0.012));
 
         state = 'listening';
         body.classList.remove('state-calibrating');
@@ -509,40 +509,39 @@
       audioCtx.resume().catch(() => {});
     }
 
-    // Listening state: sensitive dual-metric detection tuned for unamplified Android mics
-    const rmsRatio = rms / noiseFloorRms;
-    const lowRatio = lowEnergy / noiseFloorLow;
+    // Ultra-sensitive detection tuned for quiet unamplified Android microphones
+    const rmsDelta = rms - noiseFloorRms;
+    const bandDelta = lowEnergy - noiseFloorLow;
 
-    const strongRms = rms > Math.max(0.022, noiseFloorRms * 1.9);
-    const strongBand = lowEnergy > Math.max(0.058, noiseFloorLow * 1.55);
-    const peakBlast = rms > 0.055 || lowEnergy > 0.17;
-
-    const isBlowing = peakBlast || (strongRms && strongBand) || (rmsRatio > 2.35 && rms > 0.018);
+    const isBlowing =
+      rms > 0.012 ||
+      lowEnergy > 0.035 ||
+      (rms > 0.006 && rms > noiseFloorRms * 1.45) ||
+      (lowEnergy > 0.018 && lowEnergy > noiseFloorLow * 1.35);
 
     const rawPower = Math.min(
       1,
-      Math.max(
-        0,
-        Math.max((rms - noiseFloorRms * 1.15) / 0.075, (lowEnergy - noiseFloorLow * 1.15) / 0.19)
-      )
+      Math.max(0, Math.max(rmsDelta / 0.032, bandDelta / 0.075, rms / 0.04, lowEnergy / 0.1))
     );
-    smoothPower += (rawPower - smoothPower) * 0.3;
+    smoothPower += (rawPower - smoothPower) * 0.38;
+
+    const livePct = Math.min(100, Math.round(smoothPower * 100));
 
     if (isBlowing) {
       blowAccumulatedMs += dt;
       statusPill.classList.add('is-blowing');
-      statusText.textContent = 'جميل… استمري قليلاً';
+      statusText.textContent = `جميل… استمري (${livePct}%)`;
     } else {
-      // Gentle decay tolerates natural breath dips
-      blowAccumulatedMs = Math.max(0, blowAccumulatedMs - dt * 0.35);
+      // Very gentle decay so brief dips don't lose progress
+      blowAccumulatedMs = Math.max(0, blowAccumulatedMs - dt * 0.18);
       statusPill.classList.remove('is-blowing');
-      if (blowAccumulatedMs < 100) {
-        statusText.textContent = 'انفخي بلطف قرب الميكروفون';
+      if (blowAccumulatedMs < 80) {
+        statusText.textContent = livePct > 5 ? `نسمعكِ… (${livePct}%)` : 'انفخي بلطف قرب الميكروفون';
       }
     }
 
     const holdProgress = Math.min(1, blowAccumulatedMs / CONFIG.blowHoldMs);
-    updateFlameVisual(Math.max(smoothPower, isBlowing ? 0.58 : 0), holdProgress);
+    updateFlameVisual(Math.max(smoothPower, isBlowing ? 0.65 : 0), holdProgress);
 
     if (holdProgress >= 1) {
       triggerExtinguish('mic');
