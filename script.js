@@ -19,10 +19,10 @@
     wishClosing: 'كل عام وأنتِ أجمل من اسمكِ، وأقرب إلى قلبي من كل الأمنيات.',
     birthdayDate: '30 ديسمبر',
     birthdayShortDate: '30 / 12',
-    calibrationMs: 900,
-    blowHoldMs: 1000, // ~1 second of sustained blowing
-    lowFreqMinHz: 80,
-    lowFreqMaxHz: 550,
+    calibrationMs: 800,
+    blowHoldMs: 750, // responsive ~0.75s sustained blow
+    lowFreqMinHz: 50,
+    lowFreqMaxHz: 1200,
     targetMusicVolume: 0.82,
     musicFadeInMs: 3200,
     darkThemeColor: '#1A0E12',
@@ -484,19 +484,19 @@
       progressArc.style.strokeDashoffset = (ARC_CIRCUMFERENCE * (1 - calProgress * 0.18)).toFixed(2);
 
       if (elapsed >= CONFIG.calibrationMs) {
-        // Compute robust noise floor (trimmed average to ignore random bumps)
+        // Compute robust noise floor clamped safely so noisy rooms never lock out detection
         const rmsValues = calibrationSamples.map((s) => s.rms).sort((a, b) => a - b);
         const lowValues = calibrationSamples.map((s) => s.lowEnergy).sort((a, b) => a - b);
-        const midIdx = Math.floor(rmsValues.length * 0.6);
+        const midIdx = Math.floor(rmsValues.length * 0.5);
 
-        noiseFloorRms = Math.max(0.012, rmsValues[midIdx] || 0.015);
-        noiseFloorLow = Math.max(0.025, lowValues[midIdx] || 0.03);
+        noiseFloorRms = Math.min(0.038, Math.max(0.006, rmsValues[midIdx] || 0.01));
+        noiseFloorLow = Math.min(0.11, Math.max(0.018, lowValues[midIdx] || 0.025));
 
         state = 'listening';
         body.classList.remove('state-calibrating');
         body.classList.add('state-listening');
-        statusText.textContent = 'انفخي بلطف على الشمعة';
-        subtitleText.textContent = 'اقتربي قليلاً وانفخي لنحو ثانية متواصلة';
+        statusText.textContent = 'انفخي بلطف قرب الميكروفون';
+        subtitleText.textContent = 'انفخي على الشاشة أو أسفل الهاتف لإطفاء الشمعة';
         progressArc.style.strokeDashoffset = String(ARC_CIRCUMFERENCE);
       }
 
@@ -504,35 +504,45 @@
       return;
     }
 
-    // Listening state: compare RMS + low-frequency band against calibrated floor
+    // Ensure AudioContext stays active on Android Chrome
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+
+    // Listening state: sensitive dual-metric detection tuned for unamplified Android mics
     const rmsRatio = rms / noiseFloorRms;
     const lowRatio = lowEnergy / noiseFloorLow;
 
-    const isBlowing =
-      (rms > Math.max(0.048, noiseFloorRms * 2.55) && lowEnergy > Math.max(0.11, noiseFloorLow * 1.9)) ||
-      (lowRatio > 2.85 && rmsRatio > 1.95 && rms > 0.038);
+    const strongRms = rms > Math.max(0.022, noiseFloorRms * 1.9);
+    const strongBand = lowEnergy > Math.max(0.058, noiseFloorLow * 1.55);
+    const peakBlast = rms > 0.055 || lowEnergy > 0.17;
+
+    const isBlowing = peakBlast || (strongRms && strongBand) || (rmsRatio > 2.35 && rms > 0.018);
 
     const rawPower = Math.min(
       1,
-      Math.max(0, (Math.max(rmsRatio - 1.5, lowRatio - 1.4)) / 3.4)
+      Math.max(
+        0,
+        Math.max((rms - noiseFloorRms * 1.15) / 0.075, (lowEnergy - noiseFloorLow * 1.15) / 0.19)
+      )
     );
-    smoothPower += (rawPower - smoothPower) * 0.24;
+    smoothPower += (rawPower - smoothPower) * 0.3;
 
     if (isBlowing) {
       blowAccumulatedMs += dt;
       statusPill.classList.add('is-blowing');
       statusText.textContent = 'جميل… استمري قليلاً';
     } else {
-      // Gentle decay tolerates brief micro-dips in breath
-      blowAccumulatedMs = Math.max(0, blowAccumulatedMs - dt * 0.62);
+      // Gentle decay tolerates natural breath dips
+      blowAccumulatedMs = Math.max(0, blowAccumulatedMs - dt * 0.35);
       statusPill.classList.remove('is-blowing');
-      if (blowAccumulatedMs < 120) {
-        statusText.textContent = 'انفخي بلطف على الشمعة';
+      if (blowAccumulatedMs < 100) {
+        statusText.textContent = 'انفخي بلطف قرب الميكروفون';
       }
     }
 
     const holdProgress = Math.min(1, blowAccumulatedMs / CONFIG.blowHoldMs);
-    updateFlameVisual(Math.max(smoothPower, isBlowing ? 0.52 : 0), holdProgress);
+    updateFlameVisual(Math.max(smoothPower, isBlowing ? 0.58 : 0), holdProgress);
 
     if (holdProgress >= 1) {
       triggerExtinguish('mic');
@@ -569,10 +579,15 @@
         micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       }
 
+      // Critical on Android Chrome/Xiaomi: permission dialog can suspend AudioContext
+      if (ctx.state === 'suspended') {
+        await ctx.resume().catch(() => {});
+      }
+
       micSource = ctx.createMediaStreamSource(micStream);
       analyser = ctx.createAnalyser();
       analyser.fftSize = 1024;
-      analyser.smoothingTimeConstant = 0.7;
+      analyser.smoothingTimeConstant = 0.55;
       micSource.connect(analyser);
 
       timeData = new Uint8Array(analyser.fftSize);
