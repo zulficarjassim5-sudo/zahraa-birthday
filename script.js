@@ -848,8 +848,7 @@
 
     const noteTimer = window.setTimeout(() => {
       wishNote.classList.add('is-visible');
-      celebrationControls.hidden = false;
-    }, 280 + words.length * 340 + 260);
+    }, 280 + words.length * 340 + 180);
     wordTimers.push(noteTimer);
   }
 
@@ -882,6 +881,7 @@
 
       eyebrowText.textContent = `عيد ميلاد سعيد · ${CONFIG.birthdayDate}`;
       footnoteText.textContent = `${CONFIG.birthdayShortDate} · صُنعت بمحبة`;
+      celebrationControls.hidden = false;
 
       launchHeartConfetti();
       playCelebrationMusic();
