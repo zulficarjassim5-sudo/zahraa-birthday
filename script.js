@@ -59,6 +59,27 @@
   const footnoteText = document.getElementById('footnoteText');
   const bgMusic = document.getElementById('bgMusic');
 
+  const giftPrompt = document.getElementById('giftPrompt');
+  const giftBox0 = document.getElementById('giftBox0');
+  const giftBox1 = document.getElementById('giftBox1');
+  const giftBoxes = [giftBox0, giftBox1].filter(Boolean);
+  const giftReveal = document.getElementById('giftReveal');
+  const giftRevealTitle = document.getElementById('giftRevealTitle');
+  const giftRevealDesc = document.getElementById('giftRevealDesc');
+
+  const GIFTS = [
+    {
+      title: 'عزيمة في خان مندي',
+      desc: 'عزيمة مميزة على العشاء في خان مندي… على ذوقكِ وفي الوقت الذي يناسبكِ.',
+    },
+    {
+      title: 'كوبون 100,000 من فانيلا كوزمتك',
+      desc: 'كوبون تسوّق بقيمة 100,000 دينار في فانيلا كوزمتك… تستاهلين كل الجمال.',
+    },
+  ];
+  let shuffledGifts = [];
+  let giftChosen = false;
+
   const ARC_CIRCUMFERENCE = 2 * Math.PI * 54; // matches r="54" in SVG
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -885,6 +906,56 @@
     initMicrophone();
   }
 
+  function resetGifts() {
+    giftChosen = false;
+    shuffledGifts = Math.random() < 0.5 ? [GIFTS[0], GIFTS[1]] : [GIFTS[1], GIFTS[0]];
+
+    giftBoxes.forEach((box) => {
+      box.disabled = false;
+      box.classList.remove('is-selected', 'is-unselected');
+    });
+
+    if (giftPrompt) {
+      giftPrompt.textContent = 'ولكِ هدية… اختاري صندوقاً عشوائياً';
+    }
+    if (giftReveal) {
+      giftReveal.classList.remove('is-visible');
+      giftReveal.hidden = true;
+    }
+  }
+
+  function handleGiftPick(index) {
+    if (giftChosen || !shuffledGifts[index]) return;
+    giftChosen = true;
+    vibrate([18, 40, 28]);
+
+    giftBoxes.forEach((box, i) => {
+      box.disabled = true;
+      if (i === index) {
+        box.classList.add('is-selected');
+      } else {
+        box.classList.add('is-unselected');
+      }
+    });
+
+    const chosen = shuffledGifts[index];
+    if (giftPrompt) {
+      giftPrompt.textContent = 'مبروك يا زهراء';
+    }
+    if (giftRevealTitle) giftRevealTitle.textContent = chosen.title;
+    if (giftRevealDesc) giftRevealDesc.textContent = chosen.desc;
+    if (giftReveal) {
+      giftReveal.hidden = false;
+      requestAnimationFrame(() => {
+        giftReveal.classList.add('is-visible');
+      });
+    }
+
+    launchHeartConfetti();
+  }
+
+  resetGifts();
+
   function handleReplay() {
     vibrate(12);
 
@@ -892,6 +963,7 @@
     wordTimers = [];
     stopMicrophone();
     stopMusic();
+    resetGifts();
 
     particles = [];
     fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -932,6 +1004,9 @@
   blowTouchBtn.addEventListener('click', () => triggerExtinguish('touch'));
   replayBtn.addEventListener('click', handleReplay);
   muteBtn.addEventListener('click', toggleMute);
+  giftBoxes.forEach((box, idx) => {
+    box.addEventListener('click', () => handleGiftPick(idx));
+  });
 
   // Stop mic stream cleanly if user switches tabs or minimizes Android Chrome
   document.addEventListener('visibilitychange', () => {

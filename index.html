@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body class="scene-dark state-intro">
   <!-- Subtle tactile grain layer (Apple-style surface depth) -->
@@ -403,8 +403,50 @@
         </button>
       </div>
 
-      <!-- Replay button (shown in celebration) -->
+      <!-- Gift choice & Replay controls (shown in celebration) -->
       <div class="celebration-controls" id="celebrationControls" hidden>
+        <section class="gift-section" id="giftSection" aria-label="اختيار الهدية">
+          <p class="gift-prompt" id="giftPrompt">ولكِ هدية… اختاري صندوقاً عشوائياً</p>
+
+          <div class="gift-grid" id="giftGrid">
+            <button type="button" class="gift-box" id="giftBox0" data-index="0" aria-label="اختيار الصندوق الأول">
+              <svg class="gift-svg" viewBox="0 0 80 80" width="64" height="64" aria-hidden="true">
+                <g class="gift-lid">
+                  <rect x="14" y="26" width="52" height="12" rx="4" fill="#8E3B55" />
+                  <rect x="35" y="26" width="10" height="12" fill="#C9A26B" />
+                  <path d="M40 26 C30 14, 18 16, 23 25 C26 28, 34 27, 40 26 Z" fill="#C9A26B" />
+                  <path d="M40 26 C50 14, 62 16, 57 25 C54 28, 46 27, 40 26 Z" fill="#DFBE88" />
+                </g>
+                <rect x="18" y="38" width="44" height="30" rx="5" fill="#7A2E45" />
+                <rect x="35" y="38" width="10" height="30" fill="#C9A26B" />
+                <rect x="18" y="48" width="44" height="4" fill="#E8A0A8" opacity="0.22" />
+              </svg>
+              <span class="gift-box-label">صندوق 1</span>
+            </button>
+
+            <button type="button" class="gift-box" id="giftBox1" data-index="1" aria-label="اختيار الصندوق الثاني">
+              <svg class="gift-svg" viewBox="0 0 80 80" width="64" height="64" aria-hidden="true">
+                <g class="gift-lid">
+                  <rect x="14" y="26" width="52" height="12" rx="4" fill="#E8A0A8" />
+                  <rect x="35" y="26" width="10" height="12" fill="#C9A26B" />
+                  <path d="M40 26 C30 14, 18 16, 23 25 C26 28, 34 27, 40 26 Z" fill="#C9A26B" />
+                  <path d="M40 26 C50 14, 62 16, 57 25 C54 28, 46 27, 40 26 Z" fill="#DFBE88" />
+                </g>
+                <rect x="18" y="38" width="44" height="30" rx="5" fill="#DC8F98" />
+                <rect x="35" y="38" width="10" height="30" fill="#C9A26B" />
+                <rect x="18" y="48" width="44" height="4" fill="#FFF6F0" opacity="0.28" />
+              </svg>
+              <span class="gift-box-label">صندوق 2</span>
+            </button>
+          </div>
+
+          <div class="gift-reveal" id="giftReveal" hidden aria-live="polite">
+            <p class="gift-reveal-badge">هديتكِ هي</p>
+            <h3 class="gift-reveal-title" id="giftRevealTitle"></h3>
+            <p class="gift-reveal-desc" id="giftRevealDesc"></p>
+          </div>
+        </section>
+
         <button type="button" id="replayBtn" class="btn-secondary">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
@@ -423,6 +465,6 @@
 
   <!-- canvas-confetti CDN (automatically falls back to internal heart canvas engine if offline/blocked) -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
-  <script src="script.js?v=3" defer></script>
+  <script src="script.js?v=4" defer></script>
 </body>
 </html>
