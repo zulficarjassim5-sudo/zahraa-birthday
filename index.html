@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1A0E12" id="themeColorMeta" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="بطاقة عيد ميلاد تفاعلية هادئة ورومانسية باللغة العربية." />
+  <title>كل عام وأنتِ بخير يا زهراء</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237A2E45'/%3E%3Cpath d='M16 24.2s-7.5-4.7-7.5-10.2a4.3 4.3 0 0 1 7.5-2.8 4.3 4.3 0 0 1 7.5 2.8c0 5.5-7.5 10.2-7.5 10.2z' fill='%23E8A0A8'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Aref Ruqaa (display) & Tajawal (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="scene-dark state-intro">
+  <!-- Subtle tactile grain layer (Apple-style surface depth) -->
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Ambient lighting & transition backdrop -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-light-bloom" id="lightBloom"></div>
+    <div class="ambient-warm-reveal" id="warmReveal"></div>
+  </div>
+
+  <!-- Particle & confetti canvas (smoke motes + fallback hearts) -->
+  <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Top floating minimalist audio control (shown after start/celebration) -->
+  <header class="top-bar">
+    <button
+      type="button"
+      id="muteBtn"
+      class="glass-icon-btn"
+      aria-label="كتم أو تشغيل الصوت"
+      aria-pressed="false"
+      hidden
+    >
+      <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+        <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
+      </svg>
+      <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+        <line x1="21" y1="9" x2="15" y2="15"></line>
+        <line x1="15" y1="9" x2="21" y2="15"></line>
+      </svg>
+    </button>
+  </header>
+
+  <main class="stage" id="stage">
+    <!-- Top message area -->
+    <section class="header-copy" aria-live="polite">
+      <p class="eyebrow" id="eyebrowText">لحظة هادئة من أجلكِ</p>
+
+      <h1 class="display-title" id="introTitle">تمنّي أمنية</h1>
+
+      <!-- Revealed word-by-word after extinguish -->
+      <h2 class="celebration-title" id="celebrationTitle" aria-label="كل عام وأنتِ بخير يا زهراء">
+        <span class="words-container" id="wordsContainer"></span>
+      </h2>
+
+      <p class="subtitle" id="subtitleText">
+        اضغطي «ابدأ» ثم انفخي بلطف لإطفاء الشمعة
+      </p>
+
+      <p class="wish-note" id="wishNote"></p>
+    </section>
+
+    <!-- Centerpiece: Cake SVG + candle glow + breath indicator ring -->
+    <section class="centerpiece" aria-label="كيكة عيد الميلاد">
+      <!-- Candle halo behind flame -->
+      <div class="candle-aura" id="candleAura" aria-hidden="true"></div>
+
+      <!-- Subtle breath feedback ring (scales & brightens on blow) -->
+      <div class="breath-ring" id="breathRing" aria-hidden="true">
+        <svg viewBox="0 0 120 120" class="progress-svg">
+          <circle class="progress-track" cx="60" cy="60" r="54"></circle>
+          <circle class="progress-fill" id="progressArc" cx="60" cy="60" r="54"></circle>
+        </svg>
+      </div>
+
+      <!-- Artisan layered SVG cake -->
+      <div class="cake-wrap" id="cakeWrap">
+        <svg
+          class="cake-svg"
+          viewBox="0 0 320 340"
+          width="320"
+          height="340"
+          role="img"
+          aria-label="كيكة عيد ميلاد بطبقات ناعمة وشمعة مضيئة"
+        >
+          <defs>
+            <!-- Soft ambient shadows -->
+            <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="8" result="blur" />
+              <feColorMatrix
+                in="blur"
+                type="matrix"
+                values="0 0 0 0 0.25  0 0 0 0 0.08  0 0 0 0 0.14  0 0 0 0.35 0"
+              />
+            </filter>
+
+            <filter id="flameBlur" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation="6" />
+            </filter>
+
+            <filter id="innerSoft" x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur stdDeviation="2.5" />
+            </filter>
+
+            <!-- Plate gradients -->
+            <linearGradient id="plateTop" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#EADCD4" />
+              <stop offset="30%" stop-color="#FFF9F5" />
+              <stop offset="70%" stop-color="#FFF6F0" />
+              <stop offset="100%" stop-color="#DECBC1" />
+            </linearGradient>
+
+            <linearGradient id="goldRim" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#A8824D" />
+              <stop offset="30%" stop-color="#E2C38E" />
+              <stop offset="55%" stop-color="#C9A26B" />
+              <stop offset="85%" stop-color="#E6CA98" />
+              <stop offset="100%" stop-color="#9A7642" />
+            </linearGradient>
+
+            <linearGradient id="plateStem" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#CBB3A7" />
+              <stop offset="40%" stop-color="#FFF8F3" />
+              <stop offset="100%" stop-color="#BFA497" />
+            </linearGradient>
+
+            <!-- Bottom cake tier -->
+            <linearGradient id="tierBottomBody" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#D4848E" />
+              <stop offset="22%" stop-color="#E8A0A8" />
+              <stop offset="50%" stop-color="#F2BBC2" />
+              <stop offset="82%" stop-color="#E2959E" />
+              <stop offset="100%" stop-color="#C4747F" />
+            </linearGradient>
+
+            <linearGradient id="tierBottomTop" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFF9F5" />
+              <stop offset="100%" stop-color="#F3DDD5" />
+            </linearGradient>
+
+            <!-- Top cake tier -->
+            <linearGradient id="tierTopBody" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#E8D8CF" />
+              <stop offset="28%" stop-color="#FFF8F3" />
+              <stop offset="58%" stop-color="#FFF6F0" />
+              <stop offset="88%" stop-color="#F0DED5" />
+              <stop offset="100%" stop-color="#D7C1B6" />
+            </linearGradient>
+
+            <linearGradient id="icingDrip" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#F0B5BC" />
+              <stop offset="65%" stop-color="#E8A0A8" />
+              <stop offset="100%" stop-color="#C97681" />
+            </linearGradient>
+
+            <linearGradient id="tierTopSurface" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FFFDFB" />
+              <stop offset="55%" stop-color="#F7E4DC" />
+              <stop offset="100%" stop-color="#EDC4C9" />
+            </linearGradient>
+
+            <!-- Candle body -->
+            <linearGradient id="candleWax" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#DFC9BA" />
+              <stop offset="32%" stop-color="#FFF9F4" />
+              <stop offset="72%" stop-color="#F8EBE2" />
+              <stop offset="100%" stop-color="#D4B9A8" />
+            </linearGradient>
+
+            <!-- Flame gradients -->
+            <radialGradient id="flameGlow" cx="50%" cy="55%" r="50%">
+              <stop offset="0%" stop-color="#FFE6A8" stop-opacity="0.95" />
+              <stop offset="40%" stop-color="#E8B268" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#E8A0A8" stop-opacity="0" />
+            </radialGradient>
+
+            <linearGradient id="flameOuter" x1="50%" y1="100%" x2="50%" y2="0%">
+              <stop offset="0%" stop-color="#C97A42" />
+              <stop offset="35%" stop-color="#E8A44F" />
+              <stop offset="75%" stop-color="#FFD479" />
+              <stop offset="100%" stop-color="#FFF4CC" />
+            </linearGradient>
+
+            <linearGradient id="flameInner" x1="50%" y1="100%" x2="50%" y2="0%">
+              <stop offset="0%" stop-color="#FFF6E0" />
+              <stop offset="70%" stop-color="#FFFFFF" />
+              <stop offset="100%" stop-color="#FFFDF2" />
+            </linearGradient>
+
+            <!-- Pearl bead -->
+            <radialGradient id="goldPearl" cx="35%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#F9E8C4" />
+              <stop offset="55%" stop-color="#C9A26B" />
+              <stop offset="100%" stop-color="#8C6838" />
+            </radialGradient>
+            <radialGradient id="creamPearl" cx="35%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#FFFFFF" />
+              <stop offset="65%" stop-color="#F4E5DC" />
+              <stop offset="100%" stop-color="#CBB3A7" />
+            </radialGradient>
+          </defs>
+
+          <!-- Ground shadow under pedestal -->
+          <ellipse cx="160" cy="304" rx="108" ry="18" fill="#1A0A10" opacity="0.42" filter="url(#softShadow)" />
+
+          <!-- Pedestal stand -->
+          <g class="cake-plate">
+            <!-- Base foot -->
+            <ellipse cx="160" cy="298" rx="64" ry="11" fill="url(#plateStem)" />
+            <ellipse cx="160" cy="294" rx="62" ry="9" fill="url(#plateTop)" />
+            <!-- Stem -->
+            <path d="M142 260 Q148 278 134 294 L186 294 Q172 278 178 260 Z" fill="url(#plateStem)" />
+            <!-- Main plate rim -->
+            <ellipse cx="160" cy="260" rx="124" ry="22" fill="url(#goldRim)" />
+            <ellipse cx="160" cy="256" rx="123" ry="21" fill="url(#plateTop)" />
+            <!-- Plate top contact shadow from cake -->
+            <ellipse cx="160" cy="253" rx="98" ry="16" fill="#7A2E45" opacity="0.14" filter="url(#innerSoft)" />
+          </g>
+
+          <!-- Bottom Tier -->
+          <g class="cake-tier-bottom">
+            <path
+              d="M64 196 L64 248 A96 17 0 0 0 256 248 L256 196 Z"
+              fill="url(#tierBottomBody)"
+            />
+            <!-- Subtle cream ribbon band -->
+            <path
+              d="M64 224 A96 17 0 0 0 256 224 L256 232 A96 17 0 0 1 64 232 Z"
+              fill="#FFF6F0"
+              opacity="0.48"
+            />
+            <!-- Gold hairline belt -->
+            <path
+              d="M64 246 A96 17 0 0 0 256 246 L256 249 A96 17 0 0 1 64 249 Z"
+              fill="url(#goldRim)"
+              opacity="0.92"
+            />
+            <!-- Bottom tier top surface -->
+            <ellipse cx="160" cy="196" rx="96" ry="17" fill="url(#tierBottomTop)" />
+            <!-- Soft rim frosting pearls -->
+            <g opacity="0.96">
+              <circle cx="80" cy="249" r="3.4" fill="url(#creamPearl)" />
+              <circle cx="96" cy="255" r="3.4" fill="url(#goldPearl)" />
+              <circle cx="114" cy="259" r="3.4" fill="url(#creamPearl)" />
+              <circle cx="136" cy="262" r="3.4" fill="url(#goldPearl)" />
+              <circle cx="160" cy="263" r="3.6" fill="url(#creamPearl)" />
+              <circle cx="184" cy="262" r="3.4" fill="url(#goldPearl)" />
+              <circle cx="206" cy="259" r="3.4" fill="url(#creamPearl)" />
+              <circle cx="224" cy="255" r="3.4" fill="url(#goldPearl)" />
+              <circle cx="240" cy="249" r="3.4" fill="url(#creamPearl)" />
+            </g>
+            <!-- Soft shadow beneath top tier -->
+            <ellipse cx="160" cy="197" rx="70" ry="12" fill="#7A2E45" opacity="0.16" filter="url(#innerSoft)" />
+          </g>
+
+          <!-- Top Tier -->
+          <g class="cake-tier-top">
+            <path
+              d="M94 142 L94 192 A66 13 0 0 0 226 192 L226 142 Z"
+              fill="url(#tierTopBody)"
+            />
+
+            <!-- Smooth rose frosting top + gentle drips -->
+            <path
+              d="M94 142
+                 A66 13 0 0 0 226 142
+                 L226 154
+                 C220 158, 218 169, 213 169
+                 C207 169, 206 155, 198 156
+                 C191 157, 190 176, 182 176
+                 C174 176, 174 158, 165 159
+                 C156 160, 155 182, 146 182
+                 C137 182, 137 160, 128 159
+                 C120 158, 118 172, 111 172
+                 C104 172, 102 157, 94 153 Z"
+              fill="url(#icingDrip)"
+            />
+
+            <!-- Top elliptical surface -->
+            <ellipse cx="160" cy="142" rx="66" ry="13" fill="url(#tierTopSurface)" />
+            <!-- Soft highlight on front rim -->
+            <path
+              d="M108 148 Q160 159 212 148"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              opacity="0.65"
+            />
+
+            <!-- Delicate pearl accents around top surface -->
+            <circle cx="116" cy="145" r="2.8" fill="url(#goldPearl)" />
+            <circle cx="132" cy="150" r="2.4" fill="url(#creamPearl)" />
+            <circle cx="188" cy="150" r="2.4" fill="url(#creamPearl)" />
+            <circle cx="204" cy="145" r="2.8" fill="url(#goldPearl)" />
+            <!-- Soft burgundy berry/rosebud accents -->
+            <ellipse cx="138" cy="144" rx="5" ry="3.6" fill="#7A2E45" opacity="0.88" />
+            <circle cx="136.5" cy="142.8" r="1.1" fill="#E8A0A8" opacity="0.7" />
+            <ellipse cx="182" cy="144" rx="5" ry="3.6" fill="#7A2E45" opacity="0.88" />
+            <circle cx="180.5" cy="142.8" r="1.1" fill="#E8A0A8" opacity="0.7" />
+
+            <!-- Ambient warm candlelight pool on top of cake -->
+            <ellipse class="cake-candle-pool" id="cakeCandlePool" cx="160" cy="140" rx="44" ry="9" fill="#FFD98F" opacity="0.45" filter="url(#innerSoft)" />
+          </g>
+
+          <!-- Candle -->
+          <g class="candle-group">
+            <!-- Small gold candle holder collar -->
+            <ellipse cx="160" cy="140" rx="11" ry="3.2" fill="url(#goldRim)" />
+            <!-- Candle body -->
+            <rect x="153" y="84" width="14" height="56" rx="4" fill="url(#candleWax)" />
+            <!-- Diagonal subtle champagne stripe -->
+            <path d="M153 102 L167 94 L167 97 L153 105 Z" fill="#C9A26B" opacity="0.38" />
+            <path d="M153 118 L167 110 L167 113 L153 121 Z" fill="#C9A26B" opacity="0.38" />
+            <path d="M153 133 L167 125 L167 128 L153 136 Z" fill="#C9A26B" opacity="0.38" />
+            <!-- Melted wax top & drip -->
+            <ellipse cx="160" cy="85" rx="7" ry="2.2" fill="#FFFDFB" />
+            <path d="M155 86 C155 92, 157 98, 156 101 C155 103, 153 100, 153 95 Z" fill="#FFF9F4" opacity="0.9" />
+            <!-- Wick -->
+            <path d="M160 85 Q161 79 160 75" fill="none" stroke="#3B2326" stroke-width="1.8" stroke-linecap="round" />
+            <!-- Ember glow right after blow-out -->
+            <circle id="wickEmber" class="wick-ember" cx="160" cy="75" r="2.6" fill="#FF8C42" opacity="0" />
+          </g>
+
+          <!-- Flame Assembly -->
+          <g class="flame-anchor" id="flameAnchor">
+            <g class="flame-group" id="flameGroup">
+              <!-- Outer warm halo -->
+              <circle cx="160" cy="60" r="30" fill="url(#flameGlow)" filter="url(#flameBlur)" />
+              <!-- Outer teardrop flame -->
+              <path
+                d="M160 76
+                   C151 74, 148 64, 152 55
+                   C155 48, 158 43, 160 36
+                   C162 43, 165 48, 168 55
+                   C172 64, 169 74, 160 76 Z"
+                fill="url(#flameOuter)"
+              />
+              <!-- Inner bright core -->
+              <path
+                d="M160 73
+                   C155 71.5, 154 65, 156 59
+                   C158 55, 159 52, 160 48
+                   C161 52, 162 55, 164 59
+                   C166 65, 165 71.5, 160 73 Z"
+                fill="url(#flameInner)"
+                opacity="0.94"
+              />
+            </g>
+          </g>
+
+          <!-- Rising smoke wisps (revealed on extinguish) -->
+          <g class="smoke-group" id="smokeGroup" aria-hidden="true">
+            <path
+              class="smoke-path smoke-1"
+              d="M160 74 C156 62, 166 50, 158 38 C151 27, 163 14, 157 2"
+              fill="none"
+              stroke="#FFF6F0"
+              stroke-width="2.6"
+              stroke-linecap="round"
+            />
+            <path
+              class="smoke-path smoke-2"
+              d="M160 74 C165 60, 154 49, 163 36 C170 25, 159 14, 165 2"
+              fill="none"
+              stroke="#E8A0A8"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Bottom action controls -->
+    <section class="controls">
+      <!-- Primary start button -->
+      <button type="button" id="startBtn" class="btn-primary">
+        <span class="btn-label">ابدأ</span>
+      </button>
+
+      <!-- Listening / fallback status & touch extinguish button -->
+      <div class="listening-controls" id="listeningControls" hidden>
+        <p class="status-pill" id="statusPill" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">نستمع لهدوء المكان…</span>
+        </p>
+        <button type="button" id="blowTouchBtn" class="btn-glass">
+          <span>أطفئيها باللمس</span>
+        </button>
+      </div>
+
+      <!-- Replay button (shown in celebration) -->
+      <div class="celebration-controls" id="celebrationControls" hidden>
+        <button type="button" id="replayBtn" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>إعادة اللحظة</span>
+        </button>
+      </div>
+
+      <p class="footnote" id="footnoteText">لأجمل تجربة، ارفعي صوت الهاتف قليلاً</p>
+    </section>
+  </main>
+
+  <!-- User soundtrack (falls back gracefully to built-in Web Audio music box if unreachable) -->
+  <audio id="bgMusic" src="https://files.catbox.moe/oyeb0j.mp3" preload="auto" loop playsinline></audio>
+
+  <!-- canvas-confetti CDN (automatically falls back to internal heart canvas engine if offline/blocked) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <script src="script.js" defer></script>
+</body>
+</html>
