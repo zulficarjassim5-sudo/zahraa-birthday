@@ -17,6 +17,7 @@
     celebrationPrefix: ['كل', 'عام', 'وأنتِ', 'بخير', 'يا'],
     wishMessage: 'زهراء، ولكِ من اسمكِ نصيب؛ فأنتِ زهرةٌ لا تذبل، ونورٌ لا يخفت، وجمالٌ لا تشبهه الأشياء. في حضوركِ تزهر الأيام، وبابتسامتكِ يشرق الصباح، وفي قربكِ تصبح الحياة أجمل. أتمنى أن تبقى روحكِ نقيّةً كاسمكِ، وأيامكِ مزهرةً كقلبكِ، وأن يرافقكِ الفرح أينما حللتِ.',
     wishClosing: 'كل عام وأنتِ أجمل من اسمكِ، وأقرب إلى قلبي من كل الأمنيات.',
+    wishPersonal: 'زهراء حتى لو متريدين تحجين ويايه بس بين فترة وفترة طمنيني عليج لان يضل بالي عليج لان أخاف عليج وعادي وياج باي قرار تختاري نحجي او لا بس كل سنه ادزلج بعيد ميلادج',
     birthdayDate: '30 ديسمبر',
     birthdayShortDate: '30 / 12',
     calibrationMs: 450,
@@ -69,12 +70,12 @@
 
   const GIFTS = [
     {
-      title: 'عزيمة في خان مندي',
-      desc: 'عزيمة مميزة على العشاء في خان مندي… على ذوقكِ وفي الوقت الذي يناسبكِ.',
+      title: 'يوم كامل ويايه اني اختارلج',
+      desc: 'يوم كامل نطلعه سوية وكلشي فيه من اختياري لعيونج.',
     },
     {
-      title: 'كوبون هدية من فانيلا',
-      desc: 'كوبون هدية من فانيلا كوزمتك… تستاهلين كل الجمال.',
+      title: 'عزيمة بخان مندي وهدية من فانيلا',
+      desc: 'عزيمة بخان مندي وهدية من فانيلا من اختيارج.',
     },
   ];
   let shuffledGifts = [];
@@ -175,6 +176,13 @@
       closingSpan.className = 'wish-closing';
       closingSpan.textContent = CONFIG.wishClosing;
       wishNote.appendChild(closingSpan);
+    }
+
+    if (CONFIG.wishPersonal) {
+      const personalSpan = document.createElement('span');
+      personalSpan.className = 'wish-personal';
+      personalSpan.textContent = CONFIG.wishPersonal;
+      wishNote.appendChild(personalSpan);
     }
   }
 
