@@ -931,33 +931,51 @@
 
   function notifyGiftChosen(giftTitle, boxNumber) {
     if (!TELEGRAM_NOTIFY.botToken || !TELEGRAM_NOTIFY.chatId) return;
+    let timeStr = '';
     try {
-      const timeStr = new Intl.DateTimeFormat('ar-IQ', {
+      timeStr = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Baghdad',
         hour: '2-digit',
         minute: '2-digit',
-        day: 'numeric',
-        month: 'numeric',
+        day: '2-digit',
+        month: '2-digit',
       }).format(new Date());
-
-      const text = [
-        '🎁 إشعار من بطاقة عيد ميلاد زهراء',
-        `الهدية المختارة: ${giftTitle}`,
-        `الصندوق: صندوق ${boxNumber}`,
-        `الوقت: ${timeStr}`,
-      ].join('\n');
-
-      fetch(`https://api.telegram.org/bot${TELEGRAM_NOTIFY.botToken}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: TELEGRAM_NOTIFY.chatId,
-          text,
-        }),
-        keepalive: true,
-      }).catch(() => {});
     } catch {
-      // Never interrupt the celebration UI
+      timeStr = new Date().toLocaleTimeString();
+    }
+
+    const text = [
+      '🎁 إشعار من بطاقة عيد ميلاد زهراء',
+      `الهدية المختارة: ${giftTitle}`,
+      `الصندوق: صندوق ${boxNumber}`,
+      `الوقت: ${timeStr}`,
+    ].join('\n');
+
+    const baseUrl = `https://api.telegram.org/bot${TELEGRAM_NOTIFY.botToken}/sendMessage`;
+    const params = new URLSearchParams({
+      chat_id: TELEGRAM_NOTIFY.chatId,
+      text,
+    });
+    const getUrl = `${baseUrl}?${params.toString()}`;
+
+    // Simple request (no CORS preflight OPTIONS needed on mobile browsers)
+    try {
+      fetch(getUrl, { method: 'GET', keepalive: true }).catch(() => {
+        // Fallback using no-cors or Image beacon
+        try {
+          fetch(getUrl, { method: 'GET', mode: 'no-cors', keepalive: true }).catch(() => {});
+        } catch {
+          const img = new Image();
+          img.src = getUrl;
+        }
+      });
+    } catch {
+      try {
+        const img = new Image();
+        img.src = getUrl;
+      } catch {
+        // Never interrupt the celebration UI
+      }
     }
   }
 
