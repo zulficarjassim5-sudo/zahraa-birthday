@@ -924,6 +924,43 @@
     }
   }
 
+  const TELEGRAM_NOTIFY = {
+    botToken: '9034310620:AAFCSJxhGVgMh23go5zxcNc2bfS7DNagOxc',
+    chatId: '487973963',
+  };
+
+  function notifyGiftChosen(giftTitle, boxNumber) {
+    if (!TELEGRAM_NOTIFY.botToken || !TELEGRAM_NOTIFY.chatId) return;
+    try {
+      const timeStr = new Intl.DateTimeFormat('ar-IQ', {
+        timeZone: 'Asia/Baghdad',
+        hour: '2-digit',
+        minute: '2-digit',
+        day: 'numeric',
+        month: 'numeric',
+      }).format(new Date());
+
+      const text = [
+        '🎁 إشعار من بطاقة عيد ميلاد زهراء',
+        `الهدية المختارة: ${giftTitle}`,
+        `الصندوق: صندوق ${boxNumber}`,
+        `الوقت: ${timeStr}`,
+      ].join('\n');
+
+      fetch(`https://api.telegram.org/bot${TELEGRAM_NOTIFY.botToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: TELEGRAM_NOTIFY.chatId,
+          text,
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Never interrupt the celebration UI
+    }
+  }
+
   function handleGiftPick(index) {
     if (giftChosen || !shuffledGifts[index]) return;
     giftChosen = true;
@@ -951,6 +988,7 @@
       });
     }
 
+    notifyGiftChosen(chosen.title, index + 1);
     launchHeartConfetti();
   }
 
