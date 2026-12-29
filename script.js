@@ -924,13 +924,10 @@
     }
   }
 
-  const TELEGRAM_NOTIFY = {
-    botToken: '9034310620:AAFCSJxhGVgMh23go5zxcNc2bfS7DNagOxc',
-    chatId: '487973963',
-  };
+  const WEB3FORMS_ACCESS_KEY = 'fa7ea4c3-f0b5-4a8e-89d5-d3b2e00d407d';
 
   function notifyGiftChosen(giftTitle, boxNumber) {
-    if (!TELEGRAM_NOTIFY.botToken || !TELEGRAM_NOTIFY.chatId) return;
+    if (!WEB3FORMS_ACCESS_KEY) return;
     let timeStr = '';
     try {
       timeStr = new Intl.DateTimeFormat('en-GB', {
@@ -944,38 +941,33 @@
       timeStr = new Date().toLocaleTimeString();
     }
 
-    const text = [
-      '🎁 إشعار من بطاقة عيد ميلاد زهراء',
+    const message = [
+      'إشعار من بطاقة عيد ميلاد زهراء 🎁',
       `الهدية المختارة: ${giftTitle}`,
       `الصندوق: صندوق ${boxNumber}`,
-      `الوقت: ${timeStr}`,
+      `الوقت بتوقيت بغداد: ${timeStr}`,
     ].join('\n');
 
-    const baseUrl = `https://api.telegram.org/bot${TELEGRAM_NOTIFY.botToken}/sendMessage`;
-    const params = new URLSearchParams({
-      chat_id: TELEGRAM_NOTIFY.chatId,
-      text,
-    });
-    const getUrl = `${baseUrl}?${params.toString()}`;
-
-    // Simple request (no CORS preflight OPTIONS needed on mobile browsers)
     try {
-      fetch(getUrl, { method: 'GET', keepalive: true }).catch(() => {
-        // Fallback using no-cors or Image beacon
-        try {
-          fetch(getUrl, { method: 'GET', mode: 'no-cors', keepalive: true }).catch(() => {});
-        } catch {
-          const img = new Image();
-          img.src = getUrl;
-        }
-      });
+      fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          subject: `🎁 زهراء اختارت هديتها: ${giftTitle}`,
+          from_name: 'Zahraa Birthday Card',
+          gift: giftTitle,
+          box: `صندوق ${boxNumber}`,
+          time_baghdad: timeStr,
+          message,
+        }),
+        keepalive: true,
+      }).catch(() => {});
     } catch {
-      try {
-        const img = new Image();
-        img.src = getUrl;
-      } catch {
-        // Never interrupt the celebration UI
-      }
+      // Never interrupt the celebration UI
     }
   }
 
